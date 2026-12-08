@@ -10,15 +10,22 @@
 @media(max-width:780px){.layout{grid-template-columns:1fr}.panel{padding:16px}h1{font-size:28px}.readout strong{font-size:24px}}
 html{scrollbar-gutter:stable}button{font-weight:600}#play{background:var(--orange);color:white;border-color:var(--orange)}.full{width:100%}.buttons{margin:10px 0}input[type=range]{margin:6px 0 12px}.readout{grid-template-columns:repeat(3,1fr);margin:10px 0}.readout strong{font-size:24px}.readout>div{padding:9px 12px}.readout>div:last-child strong{color:var(--blue)}.visual svg{max-height:300px;touch-action:auto}canvas{width:100%;height:118px;display:block;border-radius:10px;background:#192e32}.bar{display:flex;justify-content:space-between;font-size:14px;align-items:center;margin:10px 0 6px}.status{margin-top:12px}.choices{display:flex;gap:6px;margin:6px 0 15px}.choices button{flex:1}output{font-size:20px}#state{font-weight:700;color:var(--green)}.rule{margin-top:12px}summary{cursor:pointer;color:var(--orange);font-weight:650}details{margin-top:14px;font-size:14px}
 @media(max-width:780px){main{padding:12px}header{margin-bottom:12px}.layout{gap:10px}.panel{padding:12px}.readout>div{padding:6px}.readout{gap:5px}.readout strong{font-size:19px}.readout small{font-size:12px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.wide{grid-column:1/-1}.choices,.buttons{margin:3px 0}.controls .rule{display:none}.controls label,output,.controls b{font-size:14px}.choices button{padding:5px}.controls input{margin:12px 0 0}.bar{font-size:12px}h1{line-height:1.15}.visual svg{max-height:240px}}
+#wheelBox{display:flex;align-items:center;gap:12px;background:#fffaf5;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px;font-variant-numeric:tabular-nums}#wheelBox svg{width:38%;max-width:100px}#wheelBox b{display:block;color:var(--blue);font-size:16px}#trip{display:flex;justify-content:space-between;align-items:center;background:#eaf6f0;color:#155a48;padding:9px 13px;border-radius:10px;font-weight:650;gap:10px}#trip strong{font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}#trip small{display:block;font-weight:400} @media(max-width:780px){#wheelBox svg{width:65px}#wheelBox{justify-content:space-around}#trip strong{font-size:20px}#trip small{font-size:12px}}
 </style></head>
 <body><main><header><div class="step">Dronetechnicus · Sensoren</div><h1>Encoders <span>en pulsen</span></h1><p>Laat de as draaien. Kijk naar het meetpunt en tel hoe vaak het signaal van 0 naar 1 gaat.</p></header>
 <div class="layout"><section class="panel controls">
 <div class="wide"><h2>Kies een encoder</h2><div class="buttons"><button id="opt">Optisch</button><button id="mag">Magnetisch</button></div></div>
 <div><b id="parts">Aantal sleuven</b><div class="choices" role="group" aria-labelledby="parts"><button data-n="4">4</button><button data-n="8">8</button><button data-n="12">12</button></div></div>
 <div><label for="speed">Toerental <output id="rpm">15 t/min</output></label><input id="speed" type="range" min="5" max="60" step="5" value="15"></div>
+<div class="wide"><label for="diam">Wieldiameter <output id="diamVal">10 cm</output></label>
+<input type="range" min="4" max="20" value="10" step="1" id="diam">
+<div id="wheelBox"><svg viewBox="0 0 110 110" role="img" aria-label="Wiel met een maatlijn voor de diameter">
+<path d="M2 102H108" stroke="#715e50" stroke-width="2"/>
+<g id="tyre"><circle r="49" fill="#33434b"/><circle r="44" stroke="#68767c" stroke-width="8" stroke-dasharray="6 5" fill="none"/><circle r="33" fill="#e1e7e6"/><g id="spoke"><path d="M0 -31V31M-31 0H31" stroke="#82959c" stroke-width="7"/><circle cy="-40" r="6" fill="#ffa655"/></g><circle r="8" fill="#344952"/><path d="M-49 0H49M-49 -7V7M49 -7V7" stroke="#ff8d35" stroke-width="4"/></g></svg>
+<div>Omtrek van het wiel<b id="circ"></b>Afstand per puls<b id="per"></b></div></div></div>
 <div class="wide"><div class="buttons"><button id="play">Start</button><button id="step">Eén stap</button><button id="turn">Eén omwenteling</button><button id="reset">Opnieuw</button></div></div>
 <div class="rule wide"><strong>Probeer het zelf</strong>Kies 4 en klik op ‘Eén omwenteling’. Herhaal dit met 8. Wat gebeurt er met het aantal pulsen?</div>
-<p class="hint wide">Bij een andere encoder of een ander aantal begint de teller weer op nul.</p></section>
+<p class="hint wide">Verander je het wiel of de encoder? Dan starten de tellers weer op nul.</p></section>
 <section class="panel"><h2 id="title">Licht door een sleuf</h2>
 <div class="visual"><svg viewBox="0 0 520 280" role="img" aria-label="Draaiende encoderschijf met een vast meetpunt rechts en de actuele signaalwaarde">
 <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#f1e4d7"/></pattern></defs>
@@ -31,6 +38,12 @@ html{scrollbar-gutter:stable}button{font-weight:600}#play{background:var(--orang
 <text id="sense" x="400" y="108" font-size="17"></text><text id="level" x="400" y="176" font-size="54"></text>
 <text id="meaning" x="400" y="239" font-size="16"></text></g></svg></div>
 <div class="readout"><div><small>Omwentelingen</small><strong id="revs"></strong></div><div><small>Pulsen geteld</small><strong id="count"></strong></div><div><small>Pulsen per seconde</small><strong id="freq"></strong></div></div>
+<div id="trip"><div>Afgelegde afstand<small>Geschat met de getelde pulsen</small></div><strong id="travel"></strong></div>
+<details><summary>Hoe bereken je de afstand?</summary>
+<p>De encoder zit op de wielas. Het wiel draait even snel als de schijf. We gaan ervan uit dat het wiel niet slipt.</p>
+<p>Bij één volledige draai rijdt het wiel zijn omtrek vooruit. De omtrek is de diameter × π (ongeveer 3,14).</p>
+<p id="calc"></p><p>De teller gaat bij elke puls één stap vooruit. Tussen twee pulsen draait het wiel verder. De geschatte afstand blijft dan even gelijk.</p>
+<p><b>Probeer het zelf.</b> Kies 8 pulsen en een wiel van 10 cm. Klik op ‘Eén omwenteling’. Herhaal dit met 20 cm. Wat verdubbelt er? Wat blijft gelijk?</p></details>
 <div class="bar"><b>Signaal van de encoder</b><span id="state">Gepauzeerd</span></div>
 <canvas id="wave" aria-label="Signaal over de laatste vier seconden simulatietijd. Een oranje stip markeert elke overgang van 0 naar 1."></canvas>
 <p class="hint">Elke oranje stip telt als één puls. Bij een pauze staat ook de grafiek stil.</p>
@@ -78,7 +91,16 @@ function plot(){
  function dot(px,py,color){c.fillStyle=color;c.beginPath();c.arc(px,py,3.5,0,Math.PI*2);c.fill()}
  for(const [t,b] of events)if(b&&t>=start)dot(x(t),23,'#ffb35a');dot(x(time),y(v),'white');
 }
+let diameter=10;
+const cm=v=>v.toLocaleString('nl-BE',{minimumFractionDigits:2,maximumFractionDigits:2})+' cm';
 function render(){
+ const circumference=diameter*Math.PI,steps=pulses(angle),trip=steps*circumference/n;
+ $('diamVal').value=diameter+' cm';$('circ').textContent=cm(circumference);$('per').textContent=cm(circumference/n);
+ $('travel').textContent=trip<1000?cm(trip):(trip/100).toLocaleString('nl-BE',{minimumFractionDigits:3,maximumFractionDigits:3})+' m';
+ $('calc').textContent='Afstand = aantal pulsen ÷ pulsen per omwenteling × omtrek. Met jouw wiel is dat '+steps+' ÷ '+n+' × ('+diameter+' cm × π) ≈ '+cm(trip)+'.';
+ $('tyre').setAttribute('transform','translate(55 '+(102-49*diameter/20)+') scale('+diameter/20+')');
+ $('spoke').setAttribute('transform','rotate('+(angle%1*360)+')');
+
  const b=high(angle),f=rpm*n/60;
  $('disc').setAttribute('transform','rotate('+(angle%1*360)+')');
  $('point').setAttribute('fill',b?'#ffb35a':'#27363b');
@@ -110,6 +132,7 @@ $('play').onclick=()=>running?pause():start(Infinity);
 $('turn').onclick=()=>start(angle+1);
 $('step').onclick=()=>{pause();advance(angle+1/(2*n))};
 $('reset').onclick=reset;
+$('diam').oninput=e=>{diameter=+e.target.value;reset()};
 $('speed').oninput=e=>{rpm=+e.target.value;render()};
 $('opt').onclick=()=>{if(magnetic){magnetic=false;build()}};
 $('mag').onclick=()=>{if(!magnetic){magnetic=true;build()}};
