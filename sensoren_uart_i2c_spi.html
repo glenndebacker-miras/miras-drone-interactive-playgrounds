@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UART, I2C en SPI - Dronetechnicus</title>
+<style>
+:root{
+  color-scheme:light;
+  --orange:#b94708;
+  --line:#efd7c5;
+  --ink:#35281f;
+  --muted:#715e50;
+  --soft:#fff4e8;
+  --green:#21715d;
+  --blue:#1d638a;
+  --purple:#8246a1;
+}
+*{box-sizing:border-box}
+html{scrollbar-gutter:stable}
+body{margin:0;background:#fffaf5;color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px}
+header{margin-bottom:16px}
+.step{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--orange);font-weight:750;margin-bottom:5px}
+h1{font-size:32px;letter-spacing:-0.8px;margin:0 0 6px}
+h1 span{color:var(--orange)}
+header p{margin:0;color:var(--muted)}
+
+.tabs{display:flex;gap:8px;margin:0 0 14px}
+.tabs button{
+  flex:1;font:inherit;font-size:18px;font-weight:750;padding:11px;
+  border:1px solid #dbb99f;border-radius:11px;background:#fff;color:var(--ink);cursor:pointer;min-height:46px;
+}
+.tabs button:hover{border-color:var(--orange);color:var(--orange);background:#ffead5}
+.tabs button[aria-pressed=true]{color:#fff;background:var(--orange);border-color:var(--orange)}
+
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+h2{font-size:20px;line-height:1.3;margin:0 0 6px}
+.intro{margin:0 0 15px;color:var(--muted);font-size:15px}
+
+.actions{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.actions button{
+  flex:1;min-width:210px;font:inherit;font-size:14px;font-weight:650;padding:10px 12px;
+  border:1px solid #dbb99f;border-radius:9px;background:#fff;color:var(--ink);cursor:pointer;min-height:44px;
+}
+.actions button:hover{background:#ffead5;border-color:var(--orange);color:var(--orange)}
+.actions button[aria-pressed=true]{background:#e5f4ed;color:var(--green);border-color:var(--green)}
+
+.visual{background:#fffaf5;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.visual svg{display:block;width:100%;height:auto}
+
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);padding:9px 8px 11px;border-top:1px solid #f2e3d7}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.legend i{width:18px;height:4px;border-radius:4px}
+
+.foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:12px;flex-wrap:wrap}
+.status{flex:1;min-width:240px;min-height:76px;display:flex;justify-content:center;flex-direction:column;background:#f1f8f4;border-left:4px solid var(--green);border-radius:8px;padding:12px 14px;font-size:15px}
+.status b{color:var(--green);margin-bottom:2px}
+
+.transport{display:flex;gap:8px}
+.transport button{
+  font:inherit;font-size:14px;font-weight:650;padding:10px 14px;min-width:104px;min-height:44px;
+  border:1px solid #dbb99f;border-radius:9px;background:#fff;color:var(--ink);cursor:pointer;
+}
+.transport button:hover{border-color:var(--orange);color:var(--orange)}
+#play{background:var(--orange);color:#fff;border-color:var(--orange)}
+#play:hover{background:#9f3c06;color:#fff}
+
+.footer{font-size:13px;color:var(--muted);margin:11px 0 0}
+
+#compare{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+#compare div{padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:#fff;font-size:14px}
+#compare b{display:block;color:var(--orange);margin-bottom:2px}
+#compare .on{background:var(--soft);border-color:#d99467}
+
+svg text{font-family:system-ui,-apple-system,sans-serif}
+svg .pick{cursor:pointer}
+svg .pick:hover rect.board{stroke:var(--green);stroke-width:3}
+
+@media(max-width:680px){
+  main{padding:14px 9px}
+  .panel{padding:12px}
+  h1{font-size:25px}
+  .tabs button{font-size:16px;padding:8px}
+  .foot{gap:8px}
+  .transport{width:100%}
+  .transport button{flex:1}
+  #compare{grid-template-columns:1fr;gap:6px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="step">Dronetechnicus - Sensoren</div>
+    <h1>UART, I2C <span>en SPI</span></h1>
+    <p>Hoe komen de meetgegevens bij de controller? Kies een verbinding en volg de bewegende stippen.</p>
+  </header>
+
+  <div class="tabs" role="group" aria-label="Verbinding">
+    <button data-p="0">UART</button>
+    <button data-p="1">I2C</button>
+    <button data-p="2">SPI</button>
+  </div>
+
+  <section class="panel">
+    <h2 id="headline"></h2>
+    <p class="intro" id="intro"></p>
+
+    <div class="actions" role="group" aria-label="Start een voorbeeld">
+      <button id="first"></button>
+      <button id="second"></button>
+    </div>
+
+    <div class="visual">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Verbinding tussen de controller en de sensoren"></svg>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="foot">
+      <div class="status" role="status">
+        <b id="stage"></b>
+        <span id="story"></span>
+      </div>
+      <div class="transport">
+        <button id="play">Afspelen</button>
+        <button id="next">Volgende stap</button>
+      </div>
+    </div>
+
+    <p class="footer">Vereenvoudigd schema. GND is de gemeenschappelijke massa. Elk onderdeel heeft ook voeding nodig. De voedingsdraden zijn weggelaten.</p>
+  </section>
+
+  <div id="compare">
+    <div><b>UART</b>TX stuurt naar RX.</div>
+    <div><b>I2C</b>Een adres kiest de sensor.</div>
+    <div><b>SPI</b>Een eigen CS-lijn kiest de sensor.</div>
+  </div>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const map = $('map');
+const tabs = [...document.querySelectorAll('[data-p]')];
+
+const ink = '#35281f', blue = '#176598', orange = '#c4530d', green = '#18715b', purple = '#8246a1', gray = '#5e5651', paper = '#fffaf5';
+
+const config = [
+  [
+    'UART - Rechtstreeks van TX naar RX',
+    'TX verstuurt. RX ontvangt. Beide apparaten gebruiken dezelfde baudrate. Er is geen aparte klokdraad.',
+    'Controller stuurt instelling naar GNSS',
+    'GNSS stuurt snelheid naar controller'
+  ],
+  [
+    'I2C - Kies een sensor via een adres',
+    'Beide sensoren delen twee draden. De gegevens gaan over SDA. SCL geeft het ritme aan.',
+    'Lees barometer',
+    'Lees IMU'
+  ],
+  [
+    'SPI - Kies een sensor via een eigen draad',
+    'De sensoren delen de klok en de gegevenslijnen. Elke sensor heeft een eigen selectielijn (CS).',
+    'Lees barometer',
+    'Lees IMU'
+  ]
+];
+
+const names = ['Barometer', 'IMU'];
+const addresses = ['0x76', '0x68'];
+const values = ['1013 hPa', '15 graden/s'];
+const kinds = ['luchtdruk', 'draaisnelheid'];
+
+let protocol = 0, choice = 0, phase = -1, playing = false, timer = 0;
+
+const txt = (x, y, t, size = 16, c = ink, w = 650) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" fill="${c}" font-weight="${w}">${t}</text>`;
+const box = (x, y, w, h, r, fill, stroke = 'none', sw = 1, cl = '') => `<rect class="${cl}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+const path = (d, c, w = 3, attrs = '') => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linejoin="round" stroke-linecap="round" ${attrs}/>`;
+const dot = (x, y, r, c, stroke = 'none', sw = 0) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="${sw}"/>`;
+
+function icon(type, x, y) {
+  let a = '';
+  if (type === 0) {
+    for (let i = -12; i <= 12; i += 8) a += path(`M${i} -21v42M-21 ${i}h42`, gray, 3);
+    a += box(-17, -17, 34, 34, 4, '#40515a', ink, 2) + dot(-9, -9, 3, '#fec678');
+  } else if (type === 1) {
+    a += dot(0, 0, 20, '#fff', ink, 2) + path('M-14 3A14 14 0 0 1 14 3', blue, 3) + path('M0 4L9 -7', orange, 3) + dot(0, 4, 3, ink);
+  } else if (type === 2) {
+    a += box(-13, -13, 26, 26, 4, '#d7e9ef', ink, 2) + path('M-22 2A22 22 0 0 1 16 -15M16 -23V-14H7M22 -2A22 22 0 0 1 -16 15M-16 23V14H-7', green, 3);
+  } else {
+    a += path('M0 22Q-29 -6 -11 -17Q0 -25 11 -17Q29 -6 0 22Z', blue, 4) + dot(0, -5, 7, blue);
+  }
+  return `<g transform="translate(${x} ${y})">${a}</g>`;
+}
+
+function board(x, y, w, h, type, title, sub, active, dimmed = false, click = -1) {
+  const cx = x + w / 2;
+  return `<g ${click >= 0 ? 'class="pick" data-choice="' + click + '"' : ''} opacity="${dimmed ? 0.48 : 1}">` +
+    box(x, y, w, h, 14, active ? '#e7f6ed' : 'white', active ? green : '#cfb49f', active ? 3 : 2, 'board') +
+    icon(type, cx, y + 34) +
+    txt(cx, y + 80, title, 18) +
+    txt(cx, y + 104, sub, 15, active ? green : gray, 700) +
+    '</g>';
+}
+
+function bubble(cx, y, msg, c) {
+  const w = Math.max(125, msg.length * 8.4 + 24);
+  return `<g>` +
+    box(cx - w / 2, y, w, 30, 8, c) +
+    `<path d="M${cx - 6} ${y + 30} L${cx} ${y + 37} L${cx + 6} ${y + 30} Z" fill="${c}"/>` +
+    txt(cx, y + 20, msg, 13, '#fff', 700) +
+    `</g>`;
+}
+
+function flow(d, c) {
+  let s = '';
+  for (let i = 0; i < 3; i++) {
+    s += `<circle r="6" fill="${c}" stroke="white" stroke-width="2"><animateMotion dur="1.7s" begin="-${(i * 0.56).toFixed(2)}s" path="${d}" repeatCount="indefinite"/></circle>`;
+  }
+  return s;
+}
+
+function uart() {
+  const w = 760, h = 290;
+  const x1 = 36, x2 = 524, bw = 200, by = 72, bh = 166;
+  const ctrlDone = phase === 1 && choice === 1;
+  const gnssDone = phase === 1 && choice === 0;
+
+  let s = board(x1, by, bw, bh, 0, 'Controller', ctrlDone ? '12 km/u' : '115200 baud', ctrlDone);
+  s += board(x2, by, bw, bh, 3, 'GNSS-module', gnssDone ? 'Ingesteld' : '115200 baud', gnssDone, false, 1);
+
+  const lines = [
+    { y: 122, c: blue, lLbl: 'TX', rLbl: 'RX', live: phase >= 0 && choice === 0, dir: 1 },
+    { y: 170, c: green, lLbl: 'RX', rLbl: 'TX', live: phase >= 0 && choice === 1, dir: -1 },
+    { y: 214, c: gray, lLbl: 'GND', rLbl: 'GND', live: false, dir: 0 }
+  ];
+
+  lines.forEach(ln => {
+    const startX = x1 + bw, endX = x2;
+    const d = ln.dir >= 0 ? `M${startX} ${ln.y} H${endX}` : `M${endX} ${ln.y} H${startX}`;
+    s += path(`M${startX} ${ln.y} H${endX}`, ln.c, ln.live ? 5 : 2.8, ln.live ? '' : 'opacity=".55"');
+    s += dot(startX, ln.y, 4.5, ln.c) + dot(endX, ln.y, 4.5, ln.c);
+
+    s += box(startX + 12, ln.y - 13, 46, 26, 5, paper, ln.c, 1.5) + txt(startX + 35, ln.y + 5, ln.lLbl, 14, ln.c, 750);
+    s += box(endX - 58, ln.y - 13, 46, 26, 5, paper, ln.c, 1.5) + txt(endX - 35, ln.y + 5, ln.rLbl, 14, ln.c, 750);
+
+    if (ln.live && phase === 0) {
+      s += flow(d, ln.c);
+    }
+  });
+
+  if (phase === 0) {
+    if (choice === 0) s += bubble(x1 + bw / 2, by - 46, 'Stuur instelling', blue);
+    else s += bubble(x2 + bw / 2, by - 46, 'Snelheid: 12 km/u', green);
+  } else if (phase === 1) {
+    if (choice === 0) s += bubble(x2 + bw / 2, by - 46, 'Instelling ontvangen', blue);
+    else s += bubble(x1 + bw / 2, by - 46, 'Ontvangen: 12 km/u', green);
+  }
+
+  return [w, h, s];
+}
+
+function bus() {
+  const spi = protocol === 2;
+  const w = 760, h = 335;
+  const cx = 28, cw = 192, cy = 78, ch = 205;
+  const sx = 528, sw = 204, sh = 122;
+  const sy = [42, 186];
+  const splitX = 335;
+
+  const activeSen = phase >= 0 ? choice : -1;
+  let ctrlSub = phase < 0 ? 'Kies sensor' : (spi ? 'CS' + (choice + 1) + ' actief' : 'Adres ' + addresses[choice]);
+  if (phase === 2) ctrlSub = values[choice];
+
+  let s = board(cx, cy, cw, ch, 0, 'Controller', ctrlSub, phase === 2);
+
+  for (let j = 0; j < 2; j++) {
+    const isSel = activeSen === j;
+    const isDim = activeSen >= 0 && !isSel;
+    const sub = spi ? 'Lijn CS' + (j + 1) : 'Adres ' + addresses[j];
+    s += board(sx, sy[j], sw, sh, j + 1, names[j], sub, isSel, isDim, j);
+  }
+
+  if (!spi) {
+    const ySCL = 135, ySDA = 180, yGND = 225;
+    const clkLive = phase >= 0 && phase < 2;
+    const dataLive = phase >= 0 && phase < 2;
+
+    const dSCL_top = `M${cx + cw} ${ySCL} H${splitX} V${sy[0] + 35} H${sx}`;
+    const dSCL_bot = `M${splitX} ${ySCL} V${sy[1] + 35} H${sx}`;
+    s += path(dSCL_top + ' ' + dSCL_bot, orange, clkLive ? 4.5 : 2.6, clkLive ? '' : 'opacity=".65"');
+    s += dot(cx + cw, ySCL, 4.5, orange) + dot(splitX, ySCL, 4.5, orange) + dot(sx, sy[0] + 35, 4.5, orange) + dot(sx, sy[1] + 35, 4.5, orange);
+    s += box(cx + cw + 14, ySCL - 13, 52, 26, 5, paper, orange, 1.5) + txt(cx + cw + 40, ySCL + 5, 'SCL', 15, orange, 750);
+
+    const dSDA_top = `M${cx + cw} ${ySDA} H${splitX + 24} V${sy[0] + 65} H${sx}`;
+    const dSDA_bot = `M${splitX + 24} ${ySDA} V${sy[1] + 65} H${sx}`;
+    s += path(dSDA_top + ' ' + dSDA_bot, blue, dataLive ? 4.5 : 2.6, dataLive ? '' : 'opacity=".65"');
+    s += dot(cx + cw, ySDA, 4.5, blue) + dot(splitX + 24, ySDA, 4.5, blue) + dot(sx, sy[0] + 65, 4.5, blue) + dot(sx, sy[1] + 65, 4.5, blue);
+    s += box(cx + cw + 14, ySDA - 13, 52, 26, 5, paper, blue, 1.5) + txt(cx + cw + 40, ySDA + 5, 'SDA', 15, blue, 750);
+
+    const dGND_top = `M${cx + cw} ${yGND} H${splitX + 48} V${sy[0] + 95} H${sx}`;
+    const dGND_bot = `M${splitX + 48} ${yGND} V${sy[1] + 95} H${sx}`;
+    s += path(dGND_top + ' ' + dGND_bot, gray, 2.2, 'opacity=".55"');
+    s += dot(cx + cw, yGND, 4, gray) + dot(splitX + 48, yGND, 4, gray) + dot(sx, sy[0] + 95, 4, gray) + dot(sx, sy[1] + 95, 4, gray);
+    s += box(cx + cw + 14, yGND - 13, 52, 26, 5, paper, gray, 1.5) + txt(cx + cw + 40, yGND + 5, 'GND', 14, gray, 750);
+
+    const targetY = sy[choice] + 65;
+    const clkTargetY = sy[choice] + 35;
+    if (phase === 0) {
+      s += flow(`M${cx + cw} ${ySCL} H${splitX} V${clkTargetY} H${sx}`, orange);
+      s += flow(`M${cx + cw} ${ySDA} H${splitX + 24} V${targetY} H${sx}`, blue);
+      s += bubble(cx + cw / 2, cy - 44, `Adres ${addresses[choice]}?`, blue);
+    } else if (phase === 1) {
+      s += flow(`M${cx + cw} ${ySCL} H${splitX} V${clkTargetY} H${sx}`, orange);
+      s += flow(`M${sx} ${targetY} H${splitX + 24} V${ySDA} H${cx + cw}`, blue);
+      s += bubble(sx + sw / 2, sy[choice] - 36, values[choice], green);
+    }
+  } else {
+    const ySCK = 112, yMOSI = 148, yMISO = 184, yCS1 = 220, yCS2 = 252;
+    const dataLive = phase === 1;
+
+    s += path(`M${cx + cw} ${ySCK} H${splitX} V${sy[0] + 24} H${sx} M${splitX} ${ySCK} V${sy[1] + 24} H${sx}`, orange, dataLive ? 4.5 : 2.4, dataLive ? '' : 'opacity=".6"');
+    s += dot(cx + cw, ySCK, 4, orange) + dot(splitX, ySCK, 4, orange) + dot(sx, sy[0] + 24, 4, orange) + dot(sx, sy[1] + 24, 4, orange);
+    s += box(cx + cw + 12, ySCK - 12, 56, 24, 5, paper, orange, 1.5) + txt(cx + cw + 40, ySCK + 4, 'SCK', 13, orange, 750);
+
+    s += path(`M${cx + cw} ${yMOSI} H${splitX + 18} V${sy[0] + 48} H${sx} M${splitX + 18} ${yMOSI} V${sy[1] + 48} H${sx}`, blue, dataLive ? 4.5 : 2.4, dataLive ? '' : 'opacity=".6"');
+    s += dot(cx + cw, yMOSI, 4, blue) + dot(splitX + 18, yMOSI, 4, blue) + dot(sx, sy[0] + 48, 4, blue) + dot(sx, sy[1] + 48, 4, blue);
+    s += box(cx + cw + 12, yMOSI - 12, 56, 24, 5, paper, blue, 1.5) + txt(cx + cw + 40, yMOSI + 4, 'MOSI', 13, blue, 750);
+
+    s += path(`M${cx + cw} ${yMISO} H${splitX + 36} V${sy[0] + 72} H${sx} M${splitX + 36} ${yMISO} V${sy[1] + 72} H${sx}`, green, dataLive ? 4.5 : 2.4, dataLive ? '' : 'opacity=".6"');
+    s += dot(cx + cw, yMISO, 4, green) + dot(splitX + 36, yMISO, 4, green) + dot(sx, sy[0] + 72, 4, green) + dot(sx, sy[1] + 72, 4, green);
+    s += box(cx + cw + 12, yMISO - 12, 56, 24, 5, paper, green, 1.5) + txt(cx + cw + 40, yMISO + 4, 'MISO', 13, green, 750);
+
+    const cs1Live = phase >= 0 && phase < 2 && choice === 0;
+    s += path(`M${cx + cw} ${yCS1} H${splitX + 54} V${sy[0] + 96} H${sx}`, purple, cs1Live ? 4.5 : 2.2, cs1Live ? '' : 'opacity=".45"');
+    s += dot(cx + cw, yCS1, 4, purple) + dot(sx, sy[0] + 96, 4, purple);
+    s += box(cx + cw + 12, yCS1 - 12, 56, 24, 5, cs1Live ? purple : paper, purple, 1.5) + txt(cx + cw + 40, yCS1 + 4, 'CS1', 13, cs1Live ? '#fff' : purple, 750);
+
+    const cs2Live = phase >= 0 && phase < 2 && choice === 1;
+    s += path(`M${cx + cw} ${yCS2} H${splitX + 70} V${sy[1] + 96} H${sx}`, purple, cs2Live ? 4.5 : 2.2, cs2Live ? '' : 'opacity=".45"');
+    s += dot(cx + cw, yCS2, 4, purple) + dot(sx, sy[1] + 96, 4, purple);
+    s += box(cx + cw + 12, yCS2 - 12, 56, 24, 5, cs2Live ? purple : paper, purple, 1.5) + txt(cx + cw + 40, yCS2 + 4, 'CS2', 13, cs2Live ? '#fff' : purple, 750);
+
+    if (phase === 0) {
+      const csY = choice === 0 ? yCS1 : yCS2;
+      const offX = choice === 0 ? splitX + 54 : splitX + 70;
+      s += flow(`M${cx + cw} ${csY} H${offX} V${sy[choice] + 96} H${sx}`, purple);
+      s += bubble(cx + cw / 2, cy - 44, `Kies CS${choice + 1}`, purple);
+    } else if (phase === 1) {
+      s += flow(`M${cx + cw} ${ySCK} H${splitX} V${sy[choice] + 24} H${sx}`, orange);
+      s += flow(`M${cx + cw} ${yMOSI} H${splitX + 18} V${sy[choice] + 48} H${sx}`, blue);
+      s += flow(`M${sx} ${sy[choice] + 72} H${splitX + 36} V${yMISO} H${cx + cw}`, green);
+      s += bubble(sx + sw / 2, sy[choice] - 36, values[choice], green);
+    }
+  }
+
+  return [w, h, s];
+}
+
+function draw() {
+  const [w, h, s] = protocol ? bus() : uart();
+  map.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  map.innerHTML = s;
+  map.querySelectorAll('[data-choice]').forEach(el => el.onclick = () => begin(+el.dataset.choice));
+  if (map.setCurrentTime) map.setCurrentTime(0);
+  if (!playing && map.pauseAnimations) map.pauseAnimations();
+  else if (map.unpauseAnimations) map.unpauseAnimations();
+}
+
+function message() {
+  if (phase === -1) {
+    return ['Probeer het zelf', protocol ? 'Klik op de barometer of de IMU. Kijk hoe de controller de sensor kiest.' : 'Kies een richting hierboven en volg de bewegende stippen tussen TX en RX.'];
+  }
+  if (!protocol) {
+    return choice === 0
+      ? [['1 - De controller verstuurt', 'De instelling gaat van TX op de controller naar RX op de GNSS-module.'], ['2 - Instelling ontvangen', 'De GNSS-module heeft de instelling ontvangen. Probeer nu de andere richting.']][phase]
+      : [['1 - De GNSS-module verstuurt', 'De snelheid gaat van TX op de GNSS-module naar RX op de controller.'], ['2 - Snelheid ontvangen', 'De controller leest 12 km/u. Probeer nu de andere richting.']][phase];
+  }
+  const n = choice ? 'de IMU' : 'de barometer';
+  return [
+    [protocol === 1 ? '1 - Adres ' + addresses[choice] : '1 - CS' + (choice + 1) + ' is actief', protocol === 1 ? 'Beide sensoren zien het adres op SDA. Alleen ' + n + ' herkent dit adres.' : 'De controller activeert lijn CS' + (choice + 1) + '. Zo kiest hij ' + n + '.'],
+    ['2 - ' + names[choice] + ' geeft antwoord', protocol === 1 ? 'De meetwaarde komt terug via dezelfde SDA-draad. SCL geeft het ritme aan.' : 'De controller vraagt via MOSI. De meetwaarde komt tegelijk terug via MISO. SCK geeft het ritme aan.'],
+    ['3 - Ontvangen: ' + values[choice], 'De controller kent nu de ' + kinds[choice] + '. Kies de andere sensor en kijk wat er verandert.']
+  ][phase];
+}
+
+function end() { return protocol ? 2 : 1; }
+
+function update() {
+  const [a, b] = message();
+  $('stage').textContent = a;
+  $('story').textContent = b;
+  $('play').textContent = playing ? 'Pauze' : phase === end() ? 'Herhaal' : phase < 0 ? 'Afspelen' : 'Verder';
+  $('next').textContent = phase === end() ? 'Naar begin' : 'Volgende stap';
+  ['first', 'second'].forEach((id, i) => $(id).setAttribute('aria-pressed', phase >= 0 && i === choice));
+  map.setAttribute('aria-label', config[protocol][0] + '. ' + a + '. ' + b);
+  draw();
+}
+
+function pause() { clearTimeout(timer); playing = false; }
+
+function run() {
+  pause();
+  playing = true;
+  update();
+  timer = setTimeout(() => {
+    phase++;
+    if (phase === end()) {
+      pause();
+      update();
+    } else {
+      run();
+    }
+  }, 3100);
+}
+
+function begin(i) { choice = i; phase = 0; run(); }
+
+function select(p) {
+  pause();
+  protocol = p;
+  choice = 0;
+  phase = -1;
+  ['headline', 'intro', 'first', 'second'].forEach((id, i) => $(id).textContent = config[p][i]);
+  tabs.forEach((b, i) => {
+    b.setAttribute('aria-pressed', i === p);
+    $('compare').children[i].classList.toggle('on', i === p);
+  });
+  const keys = [
+    [[blue, 'Controller naar GNSS'], [green, 'GNSS naar controller']],
+    [[orange, 'Klok'], [blue, 'Gegevens'], [gray, 'Massa']],
+    [[orange, 'Klok'], [blue, 'Naar sensor'], [green, 'Naar controller'], [purple, 'Selectie']]
+  ][p];
+  $('legend').innerHTML = keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('');
+  update();
+}
+
+tabs.forEach((b, i) => b.onclick = () => select(i));
+$('first').onclick = () => begin(0);
+$('second').onclick = () => begin(1);
+$('next').onclick = () => { pause(); phase = phase === end() ? -1 : phase + 1; update(); };
+$('play').onclick = () => {
+  if (playing) {
+    pause();
+    map.pauseAnimations();
+    $('play').textContent = 'Verder';
+  } else if (phase < 0 || phase === end()) {
+    begin(choice);
+  } else {
+    run();
+  }
+};
+
+select(0);
+</script>
+</body>
+</html>
